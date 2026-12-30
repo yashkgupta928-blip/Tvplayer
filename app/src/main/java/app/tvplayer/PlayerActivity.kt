@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import androidx.media3.datasource.DataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 
 class PlayerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
@@ -15,7 +17,12 @@ class PlayerActivity : ComponentActivity() {
         val uri = intent.data ?: return finish()
         val view = PlayerView(this).apply { keepScreenOn = true }
         setContentView(view)
-        player = ExoPlayer.Builder(this).build().also {
+        val builder = ExoPlayer.Builder(this)
+        if (uri.scheme == "smb") {
+            val smb = Smb.context(getSharedPreferences("settings", MODE_PRIVATE))
+            builder.setMediaSourceFactory(DefaultMediaSourceFactory(DataSource.Factory { SmbSource(smb) }))
+        }
+        player = builder.build().also {
             view.player = it
             it.setMediaItem(MediaItem.fromUri(uri), position)
             it.prepare()
